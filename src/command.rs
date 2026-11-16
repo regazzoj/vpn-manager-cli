@@ -1,8 +1,10 @@
 use clap::Subcommand;
 use log::info;
 use std::io;
-use vpn_manager_core::{create_default_configuration_file, edit, VPNProtocol};
-use vpn_manager_core::{check_existing_conf_file, connect, disconnect, list, toggle};
+use vpn_manager_core::{VPNProtocol, create_default_configuration_file, edit};
+use vpn_manager_core::{
+    check_existing_conf_file, check_given_configuration, connect, disconnect, list, toggle,
+};
 
 #[derive(Subcommand, Debug, PartialEq)]
 pub enum CliCommand {
@@ -45,7 +47,7 @@ impl Command for CliCommand {
     fn execute(&self) -> anyhow::Result<()> {
         match self {
             CliCommand::List { protocol } => {
-                check_existing_config("")?;
+                check_existing_config(None)?;
 
                 let config_file_list = list(protocol)?;
 
@@ -58,38 +60,43 @@ impl Command for CliCommand {
             }
 
             CliCommand::Connect { configuration_file } => {
-                check_existing_config(configuration_file)?;
+                check_existing_config(Some(configuration_file))?;
                 connect(configuration_file)
             }
 
             CliCommand::Disconnect { configuration_file } => {
-                check_existing_config(configuration_file)?;
+                check_existing_config(Some(configuration_file))?;
                 disconnect(configuration_file)
             }
 
             CliCommand::Toggle { configuration_file } => {
-                check_existing_config(configuration_file)?;
+                check_existing_config(Some(configuration_file))?;
                 toggle(configuration_file)
             }
             CliCommand::Edit {
                 vpnprotocol,
                 folder,
             } => {
-                check_existing_config("")?;
+                check_existing_config(None)?;
                 edit(vpnprotocol, folder)
             }
         }
     }
 }
 
-fn check_existing_config(configuration: &str) -> anyhow::Result<()> {
-    if !check_existing_conf_file(configuration)? {
+fn check_existing_config(configuration: Option<&str>) -> anyhow::Result<()> {
+    let result = match configuration {
+        None => check_existing_conf_file(),
+        Some(conf_file) => check_given_configuration(conf_file)?,
+    };
+    if !result {
         if !confirm("Configuration file does not exist\nDo you want to create a default one ?")? {
             info!("Default configuration will be used for given command");
             return Ok(());
         }
         create_default_configuration_file()?
     }
+
     Ok(())
 }
 

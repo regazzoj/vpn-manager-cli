@@ -33,9 +33,6 @@ pub struct VpnManager {
     #[arg(short, long, global = true, action = clap::ArgAction::Count, help = "Add verbosity level to the output (overriden by \"RUST_LOG\" environment variable)")]
     verbose: u8,
 
-    #[arg(short, long, global = true, conflicts_with = "verbose")]
-    quiet: bool,
-
     #[command(subcommand)]
     command: CliCommand,
 }
@@ -104,13 +101,10 @@ fn main() -> anyhow::Result<()> {
 }
 
 fn get_verbosity(vpn_manager: &VpnManager) -> LevelFilter {
-    if vpn_manager.quiet {
-        LevelFilter::Warn
-    } else {
-        match vpn_manager.verbose {
-            0 => LevelFilter::Info,
-            1 => LevelFilter::Debug,
-            _ => LevelFilter::Trace,
-        }
+    match vpn_manager.verbose {
+        0 => LevelFilter::Warn,
+        1 => LevelFilter::Info,
+        2 => LevelFilter::Debug,
+        _ => LevelFilter::Trace,
     }
 }
