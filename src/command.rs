@@ -52,8 +52,9 @@ impl Command for CliCommand {
                 let config_file_list = list(protocol)?;
 
                 if config_file_list.is_empty() {
-                    println!("No file config found");
+                    return Err(anyhow::anyhow!("No file config found"));
                 }
+
                 config_file_list.iter().for_each(|cf| println!("{}", cf));
 
                 Ok(())
